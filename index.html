@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>365 Predictions - WC 2026</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    
+    <style>
+        :root {
+            --bg: #0f141e; --card: #1a202e; --p: #3b82f6; --text: #ffffff; --dim: #94a3b8; --border: #2d3548;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 70px; direction: rtl; }
+        
+        header { background: var(--card); padding: 15px; text-align: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        
+        /* كرت المباراة */
+        .match-card { background: var(--card); margin: 10px; border-radius: 12px; padding: 15px; border: 1px solid var(--border); }
+        .match-info { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); margin-bottom: 10px; }
+        .teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; }
+        .team img { width: 35px; height: 35px; object-fit: contain; }
+        .team div { font-size: 13px; font-weight: bold; margin-top: 5px; }
+        .score-input { display: flex; align-items: center; gap: 8px; }
+        .score-input input { width: 40px; height: 40px; background: #0b0f17; border: 1px solid var(--border); border-radius: 8px; color: #fff; text-align: center; font-size: 18px; font-weight: bold; }
+
+        /* الترتيب */
+        .rank-row { display: flex; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); background: var(--card); }
+        .rank-pos { width: 30px; font-weight: bold; color: var(--p); }
+        .user-name { flex: 1; font-size: 14px; }
+        .user-pts { font-weight: bold; color: #10b981; }
+
+        /* الناف بار السفلي */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; border-top: 1px solid var(--border); padding: 12px 0; }
+        .nav-item { flex: 1; text-align: center; font-size: 11px; color: var(--dim); cursor: pointer; }
+        .nav-item.active { color: var(--p); }
+
+        #login-screen { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .login-box { background: var(--card); width: 100%; max-width: 350px; padding: 30px; border-radius: 20px; text-align: center; }
+        input.field { width: 100%; padding: 12px; margin: 10px 0; background: #0b0f17; border: 1px solid var(--border); border-radius: 10px; color: #fff; text-align: center; }
+        .btn { width: 100%; padding: 12px; background: var(--p); color: white; border: none; border-radius: 10px; font-weight: bold; margin-top: 10px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h2 style="margin-bottom: 20px;">🏆 365 SCORES</h2>
+        <input type="text" id="u-name" class="field" placeholder="اسمك">
+        <input type="password" id="u-code" class="field" placeholder="الرمز السري">
+        <button class="btn" onclick="startApp()">دخول</button>
+    </div>
+</div>
+
+<header><span style="color: var(--p); font-weight: 900;">365 SCORES</span></header>
+
+<div id="sec-matches" class="section">
+    <div class="match-card">
+        <div class="match-info"><span>كأس العالم 2026</span><span>22:00</span></div>
+        <div class="teams">
+            <div class="team"><img src="https://flagcdn.com/sa.svg"><div>السعودية</div></div>
+            <div class="score-input">
+                <input type="number" id="m1-t1" placeholder="0">
+                <span style="color:var(--dim)">-</span>
+                <input type="number" id="m1-t2" placeholder="0">
+            </div>
+            <div class="team"><img src="https://flagcdn.com/ar.svg"><div>الأرجنتين</div></div>
+        </div>
+        <button class="btn" style="padding: 5px; font-size: 12px;" onclick="savePrediction('m1')">حفظ التوقع</button>
+    </div>
+</div>
+
+<div id="sec-rank" class="section" style="display:none;">
+    <div class="rank-row">
+        <span class="rank-pos">1</span>
+        <span style="font-size: 20px; margin-left: 10px;">🐒</span>
+        <span class="user-name">مونو (القرد)</span>
+        <span class="user-pts">45</span>
+    </div>
+    <div id="players-list"></div>
+</div>
+
+<nav class="bottom-nav">
+    <div class="nav-item active" onclick="tabs('sec-matches', this)">المباريات</div>
+    <div class="nav-item" onclick="tabs('sec-rank', this)">الترتيب</div>
+</nav>
+
+<script>
+    // بياناتك من الصورة
+    const firebaseConfig = {
+      apiKey: "AIzaSyBET_90SrqzgQbGUecpHtjehmvwV0NhCIk",
+      authDomain: "wc2-2026.firebaseapp.com",
+      databaseURL: "https://wc2-2026-default-rtdb.firebaseio.com",
+      projectId: "wc2-2026",
+      storageBucket: "wc2-2026.firebasestorage.app",
+      messagingSenderId: "31448944007",
+      appId: "1:31448944007:web:8cd9bd58e8d4e1dadecf22"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    function startApp() {
+        const name = document.getElementById('u-name').value;
+        const code = document.getElementById('u-code').value;
+        if(name && code) {
+            localStorage.setItem('user', name);
+            document.getElementById('login-screen').style.display = 'none';
+            // تحديث الترتيب عند الدخول
+            db.ref('users/' + name).update({ name: name, points: 0 });
+            loadRankings();
+        }
+    }
+
+    function savePrediction(matchId) {
+        const name = localStorage.getItem('user');
+        const s1 = document.getElementById(matchId+'-t1').value;
+        const s2 = document.getElementById(matchId+'-t2').value;
+        db.ref('predictions/' + name + '/' + matchId).set({ s1, s2 });
+        alert('تم حفظ توقعك يا وحش!');
+    }
+
+    function loadRankings() {
+        db.ref('users').on('value', (snap) => {
+            const data = snap.val();
+            let html = '';
+            for(let id in data) {
+                html += `<div class="rank-row">
+                    <span class="rank-pos">-</span>
+                    <span class="user-name">${data[id].name}</span>
+                    <span class="user-pts">${data[id].points}</span>
+                </div>`;
+            }
+            document.getElementById('players-list').innerHTML = html;
+        });
+    }
+
+    function tabs(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(id).style.display = 'block';
+        el.classList.add('active');
+    }
+</script>
+</body>
+</html>
